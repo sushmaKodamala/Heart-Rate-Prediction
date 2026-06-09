@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Heart Rate Detection</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <h2>Live Heart Rate Detection</h2>
+
+    <img src="{{ url_for('video_feed') }}" width="700">
+
+    <canvas id="bpmChart"></canvas>
+
+    <script>
+        let labels = [];
+        let values = [];
+
+        const ctx = document.getElementById('bpmChart');
+
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Heart Rate BPM',
+                    data: values
+                }]
+            }
+        });
+
+        setInterval(() => {
+
+            fetch('/get_bpm')
+            .then(response => response.json())
+            .then(data => {
+
+                labels.push(labels.length);
+
+                values.push(data.bpm);
+
+                if(labels.length > 20){
+                    labels.shift();
+                    values.shift();
+                }
+
+                chart.update();
+            });
+
+        },1000);
+    </script>
+
+</body>
+</html>
