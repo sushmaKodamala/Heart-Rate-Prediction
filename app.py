@@ -1,5 +1,6 @@
 from flask import Flask, render_template, Response, jsonify
 import cv2
+import time
 
 from utils.blink_detector import BlinkDetector
 from utils.heart_rate_estimator import HeartRateEstimator
@@ -9,7 +10,13 @@ app = Flask(__name__)
 # Webcam
 camera = cv2.VideoCapture(0)
 
-# Models
+# Face Detector
+face_cascade = cv2.CascadeClassifier(
+    cv2.data.haarcascades +
+    "haarcascade_frontalface_default.xml"
+)
+
+# Blink & Heart Rate Objects
 blink_detector = BlinkDetector()
 heart_detector = HeartRateEstimator()
 
@@ -32,28 +39,67 @@ def generate():
         if not success:
             break
 
-        # Detect eye status
+        # Convert frame to gray
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+        # Face Detection
+        faces = face_cascade.detectMultiScale(
+            gray,
+            scaleFactor=1.1,
+            minNeighbors=5
+        )
+
+        for (x, y, w, h) in faces:
+
+            # Face Box
+            cv2.rectangle(
+                frame,
+                (x, y),
+                (x + w, y + h),
+                (0, 255, 0),
+                3
+            )
+
+            # Moving Scan Line
+            scan_y = y + int((time.time() * 150) % h)
+
+            cv2.line(
+                frame,
+                (x, scan_y),
+                (x + w, scan_y),
+                (0, 255, 255),
+                2
+            )
+
+            cv2.putText(
+                frame,
+                "SCANNING...",
+                (x, y - 10),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.7,
+                (0, 255, 255),
+                2
+            )
+
+        # Eye Detection
         eye_open = blink_detector.detect(frame)
 
-        # Count blinks
+        # Blink Count
         if previous_state and not eye_open:
             blink_count += 1
             heart_detector.update_blink()
 
         previous_state = eye_open
 
-        # Calculate BPM
+        # BPM
         bpm = heart_detector.get_bpm(eye_open)
 
         current_bpm = bpm
 
-        # Eye status
-        if eye_open:
-            status = "OPEN"
-        else:
-            status = "CLOSED"
+        # Status
+        status = "OPEN" if eye_open else "CLOSED"
 
-        # Display BPM
+        # BPM Display
         cv2.putText(
             frame,
             f"Heart Rate : {bpm} BPM",
@@ -64,7 +110,7 @@ def generate():
             2
         )
 
-        # Display Eye Status
+        # Eye Status Display
         cv2.putText(
             frame,
             f"Eye Status : {status}",
@@ -75,7 +121,7 @@ def generate():
             2
         )
 
-        # Display Blink Count
+        # Blink Count Display
         cv2.putText(
             frame,
             f"Blink Count : {blink_count}",
@@ -86,7 +132,6 @@ def generate():
             2
         )
 
-        # Encode Frame
         ret, buffer = cv2.imencode('.jpg', frame)
 
         if not ret:

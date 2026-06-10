@@ -4,52 +4,78 @@
     <title>Heart Rate Detection</title>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .container{
+            display:flex;
+            gap:20px;
+        }
+
+        .video-box{
+            width:700px;
+        }
+
+        .graph-box{
+            width:500px;
+        }
+    </style>
 </head>
 <body>
 
-    <h2>Live Heart Rate Detection</h2>
+<h2>Heart Rate Detection Using Eye Blinks</h2>
 
-    <img src="{{ url_for('video_feed') }}" width="700">
+<div class="container">
 
-    <canvas id="bpmChart"></canvas>
+    <div class="video-box">
+        <img src="{{ url_for('video_feed') }}">
+    </div>
 
-    <script>
-        let labels = [];
-        let values = [];
+    <div class="graph-box">
+        <canvas id="bpmChart"></canvas>
+    </div>
 
-        const ctx = document.getElementById('bpmChart');
+</div>
 
-        const chart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: 'Heart Rate BPM',
-                    data: values
-                }]
-            }
-        });
+<script>
 
-        setInterval(() => {
+let labels = [];
+let bpmData = [];
 
-            fetch('/get_bpm')
-            .then(response => response.json())
-            .then(data => {
+const ctx = document.getElementById('bpmChart');
 
-                labels.push(labels.length);
+const chart = new Chart(ctx,{
+    type:'line',
+    data:{
+        labels:labels,
+        datasets:[{
+            label:'Heart Rate BPM',
+            data:bpmData
+        }]
+    }
+});
 
-                values.push(data.bpm);
+setInterval(()=>{
 
-                if(labels.length > 20){
-                    labels.shift();
-                    values.shift();
-                }
+    fetch('/get_bpm')
+    .then(res=>res.json())
+    .then(data=>{
 
-                chart.update();
-            });
+        labels.push("");
 
-        },1000);
-    </script>
+        bpmData.push(data.bpm);
+
+        if(labels.length > 20){
+            labels.shift();
+            bpmData.shift();
+        }
+
+        chart.update();
+
+    });
+
+},1000);
+
+</script>
 
 </body>
 </html>

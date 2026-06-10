@@ -14,17 +14,13 @@ class HeartRateEstimator:
 
         self.last_blink_time = current_time
 
-        if interval > 0:
+        if interval < 2:
+            self.bpm += 1
 
-            estimated_bpm = int(60 + (10 / interval))
+        elif interval > 5:
+            self.bpm -= 1
 
-            if estimated_bpm > 100:
-                estimated_bpm = 100
-
-            if estimated_bpm < 60:
-                estimated_bpm = 60
-
-            self.bpm = estimated_bpm
+        self.bpm = max(50, min(110, self.bpm))
 
     def get_bpm(self, eye_open):
 
